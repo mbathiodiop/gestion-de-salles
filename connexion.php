@@ -1,14 +1,13 @@
 <?php
-$serveur='localhost';
-$username='mbathiodiop';
-$password='mannlambathio';
-$db='projetstage';
+$serveur = 'localhost';
+$db = 'projetstage';
+$username = 'root'; // ou ton user
+$password = '';     // ou ton password
 
-
-$conx = new MYSQLI($serveur,$username,$password,$db);
-
-if($conx->connect_error)
-    {
-        die("Echec de connexion:".$conx->connect_error);
-    }
+try {
+    $conx = new PDO("mysql:host=$serveur;dbname=$db;charset=utf8", $username, $password);
+    $conx->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+} catch (PDOException $e) {
+    die("Echec de connexion : " . $e->getMessage());
+}
 ?>

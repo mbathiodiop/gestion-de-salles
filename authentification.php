@@ -1,38 +1,77 @@
 <?php
 session_start();
-include "connexion.php";
 
-$email = $_POST['email'];
-$password = $_POST['password'];
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
 
-$stmt = $conx->prepare("SELECT * FROM utilisateurs WHERE email = ?");
-$stmt->bind_param("s", $email);
-$stmt->execute();
-$result = $stmt->get_result();
+require_once "connexion.php";
 
-if ($result->num_rows > 0) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    $user = $result->fetch_assoc();
+    $email = trim($_POST['email']);
+    $password = $_POST['password'];
 
-    if ($password == $user['mot_de_passe']) {
+    // rechercher utilisateur
+    $sql = "SELECT * FROM utilisateurs WHERE email = ?";
+    $stmt = $conx->prepare($sql);
+    $stmt->execute([$email]);
 
-        $_SESSION['id'] = $user['id'];
-        $_SESSION['nom'] = $user['nom'];
-        $_SESSION['role_id'] = $user['role_id'];
+    $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if ($user['role_id'] == 1) {
-            header("Location: admin.php");
-            exit();
-        } else {
-            header("Location: enseignant.php");
-            exit();
-        }
-
-    } else {
-        echo "Mot de passe incorrect ❌";
+    // utilisateur introuvable
+    if (!$user) {
+        die("❌ Email incorrect");
     }
 
-} else {
-    echo "Utilisateur introuvable ❌";
+    // vérification mot de passe
+    if (!password_verify($password, $user['mot_de_passe'])) {
+        die("❌ Mot de passe incorrect");
+    }
+
+    // création session
+    $_SESSION['id'] = $user['id'];
+    $_SESSION['nom'] = $user['nom'];
+    $_SESSION['email'] = $user['email'];
+
+    // rôle
+    if ($user['role_id'] == 1) {
+
+        $_SESSION['role'] = 'admin';
+
+        header("Location: admin/dashboard.php");
+        exit();
+
+    } else {
+
+        $_SESSION['role'] = 'enseignant';
+
+        header("Location: enseignant/dashboard.php");
+        exit();
+    }
 }
 ?>
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Connexion</title>
+</head>
+<body>
+
+<h2>Connexion</h2>
+
+<form method="POST" action="authentification.php">
+
+    <input type="email" name="email" placeholder="Email" required>
+    <br><br>
+
+    <input type="password" name="password" placeholder="Mot de passe" required>
+    <br><br>
+
+    <button type="submit">Connexion</button>
+
+</form>
+
+</body>
+</html>
